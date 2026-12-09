@@ -24,6 +24,7 @@ export default function Dashboard() {
   const [error, setError] = useState('');
 
   useEffect(() => {
+    setError('');
     api.stats().then(setStats).catch((e) => setError(e.message));
   }, []);
 
@@ -31,6 +32,7 @@ export default function Dashboard() {
     const params = { page, limit: 15 };
     if (filters.status) params.status = filters.status;
     if (filters.category) params.category = filters.category;
+    setError('');
     setData(null);
     api.queue(params).then(setData).catch((e) => setError(e.message));
   }, [filters, page]);

@@ -98,8 +98,7 @@ client/src
   plan's move to Cloudinary only touches `middleware/upload.js` and the media URLs.
 - Only JPG, PNG, WebP, MP4 and WebM are accepted, 20 MB each. File extensions come from
   the verified type, not the uploaded filename.
-- Public sign-up only creates citizens. Officials and admins are created by the seed
-  script for now. An admin screen for this is a good Phase 5 item.
+- Public sign-up supports both **Citizen** and **Department Official** accounts (officials pick their department on sign-up and land directly on their department queue). Admins are created via the seed script.
 - Maps use OpenStreetMap tiles. Set `VITE_DEFAULT_CENTER` to your city (`lat,lng`) so the
   map opens in the right place before a location is chosen.
 

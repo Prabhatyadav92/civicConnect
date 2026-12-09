@@ -2,14 +2,17 @@ import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import crypto from 'node:crypto';
+import mongoose from 'mongoose';
 import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
 import { config } from '../config.js';
 import { User } from '../models/User.js';
+import { Department } from '../models/Department.js';
 import { requireAuth } from '../middleware/auth.js';
 import { asyncHandler } from '../lib/asyncHandler.js';
 import { HttpError } from '../lib/httpError.js';
 import { sendResetEmail } from '../lib/mailer.js';
+import { ensureDepartments } from '../lib/departments.js';
 
 const router = Router();
 
@@ -21,11 +24,23 @@ const limiter = rateLimit({
   message: { error: 'Too many attempts. Try again in a few minutes' },
 });
 
-const registerSchema = z.object({
-  name: z.string().trim().min(2, 'Enter your name').max(80),
-  email: z.string().trim().toLowerCase().email('Enter a valid email address'),
-  password: z.string().min(8, 'Use at least 8 characters').max(128),
-});
+export const registerSchema = z
+  .object({
+    name: z.string().trim().min(2, 'Enter your name').max(80),
+    email: z.string().trim().toLowerCase().email('Enter a valid email address'),
+    password: z.string().min(8, 'Use at least 8 characters').max(128),
+    role: z.enum(['citizen', 'official']).optional().default('citizen'),
+    department: z.string().trim().optional().default(''),
+  })
+  .superRefine((data, ctx) => {
+    if (data.role === 'official' && !data.department) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['department'],
+        message: 'Choose your department',
+      });
+    }
+  });
 const loginSchema = z.object({
   email: z.string().trim().toLowerCase().email('Enter a valid email address'),
   password: z.string().min(1, 'Enter your password'),
@@ -48,13 +63,33 @@ router.post(
   '/register',
   limiter,
   asyncHandler(async (req, res) => {
-    const { name, email, password } = registerSchema.parse(req.body);
+    const { name, email, password, role, department } = registerSchema.parse(req.body);
     if (await User.exists({ email })) {
       throw new HttpError(409, 'An account with this email already exists');
     }
+
+    let departmentId = null;
+    if (role === 'official') {
+      await ensureDepartments();
+      const query = mongoose.isValidObjectId(department)
+        ? { $or: [{ _id: department }, { slug: department }] }
+        : { slug: department };
+      const dept = await Department.findOne(query);
+      if (!dept) {
+        throw new HttpError(400, 'Choose a valid department');
+      }
+      departmentId = dept._id;
+    }
+
     const passwordHash = await bcrypt.hash(password, 12);
-    // Public sign-up always creates a citizen. Officials are created by an admin.
-    const user = await User.create({ name, email, passwordHash, role: 'citizen' });
+    const user = await User.create({
+      name,
+      email,
+      passwordHash,
+      role,
+      department: departmentId,
+    });
+    await user.populate('department', 'name slug');
     res.status(201).json({ token: sign(user), user });
   })
 );

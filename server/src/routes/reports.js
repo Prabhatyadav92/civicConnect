@@ -7,6 +7,7 @@ import { upload, removeFiles } from '../middleware/upload.js';
 import { asyncHandler } from '../lib/asyncHandler.js';
 import { HttpError } from '../lib/httpError.js';
 import { CATEGORY_IDS, STATUS_IDS, canTransition } from '../lib/constants.js';
+import { ensureDepartments } from '../lib/departments.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -65,6 +66,7 @@ router.post(
       if (!files.length) throw new HttpError(400, 'Add at least one photo or video');
 
       const data = parsed.data;
+      await ensureDepartments();
       const department = await Department.findOne({ categories: data.category });
       const report = await Report.create({
         title: data.title,

@@ -58,6 +58,7 @@ export default function ReportDetail() {
   const isStaff = user.role !== 'citizen';
 
   useEffect(() => {
+    setError('');
     setReport(null);
     api.report(id).then((r) => setReport(r.report)).catch((e) => setError(e.message));
   }, [id]);
