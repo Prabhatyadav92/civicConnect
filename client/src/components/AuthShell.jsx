@@ -52,6 +52,14 @@ export const ArrowIcon = (p) => (
     <path d="M5 12h14M13 6l6 6-6 6" />
   </Icon>
 );
+export const BuildingIcon = (p) => (
+  <Icon {...p}>
+    <path d="M3 21h18" />
+    <path d="M5 21V7l8-4v18" />
+    <path d="M19 21V11l-6-4" />
+    <path d="M9 9v.01M9 13v.01M9 17v.01" />
+  </Icon>
+);
 const MegaphoneIcon = (p) => (
   <Icon {...p}>
     <path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z" />

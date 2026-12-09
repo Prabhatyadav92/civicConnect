@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useMeta } from '../lib/meta.js';
 import AuthShell, {
   ArrowIcon,
+  BuildingIcon,
   EyeIcon,
   EyeOffIcon,
   LockIcon,
@@ -35,26 +37,67 @@ const writeSaved = (email) => {
 export default function AuthPage({ mode }) {
   const isRegister = mode === 'register';
   const { login, register } = useAuth();
+  const { meta, metaError } = useMeta();
   const navigate = useNavigate();
   const location = useLocation();
   const notice = location.state?.notice || '';
 
   const [saved] = useState(readSaved);
-  const [form, setForm] = useState({ name: '', email: isRegister ? '' : saved, password: '' });
+  const [form, setForm] = useState({
+    name: '',
+    email: isRegister ? '' : saved,
+    password: '',
+    role: 'citizen',
+    department: '',
+  });
   const [remember, setRemember] = useState(Boolean(saved));
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
+  // Sync remembered email when toggling back to Login if email is empty.
+  useEffect(() => {
+    setError('');
+    if (!isRegister && !form.email && saved) {
+      setForm((f) => ({ ...f, email: saved }));
+    }
+  }, [isRegister]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+
+  function switchMode(nextMode) {
+    if (nextMode === mode) return;
+    setError('');
+    navigate(nextMode === 'register' ? '/register' : '/login', { replace: true });
+  }
+
+  function selectRole(role) {
+    setError('');
+    setForm((f) => ({
+      ...f,
+      role,
+      department: role === 'official' ? f.department : '',
+    }));
+  }
 
   async function submit(e) {
     e.preventDefault();
     setError('');
+    if (isRegister && form.role === 'official' && !form.department) {
+      setError('Choose the department you belong to');
+      return;
+    }
+
     setBusy(true);
     try {
       const user = isRegister
-        ? await register(form)
+        ? await register({
+            name: form.name,
+            email: form.email,
+            password: form.password,
+            role: form.role,
+            ...(form.role === 'official' ? { department: form.department } : {}),
+          })
         : await login({ email: form.email, password: form.password });
       if (!isRegister) writeSaved(remember ? form.email.trim() : '');
       navigate(user.role === 'citizen' ? '/reports' : '/dashboard', { replace: true });
@@ -65,35 +108,157 @@ export default function AuthPage({ mode }) {
     }
   }
 
+  const departments = meta?.departments || [];
+
   return (
     <AuthShell>
-      <form onSubmit={submit} noValidate>
-        <h2 className="text-3xl font-extrabold tracking-tight text-slate-900">
+      {/* Mode toggle: Login vs Create account */}
+      <div
+        role="tablist"
+        aria-label="Authentication mode"
+        className="grid grid-cols-2 rounded-xl bg-slate-100 p-1"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={!isRegister}
+          onClick={() => switchMode('login')}
+          className={`rounded-lg py-2.5 text-sm font-bold transition ${
+            !isRegister
+              ? 'bg-white text-blue-700 shadow-sm'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          Login
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={isRegister}
+          onClick={() => switchMode('register')}
+          className={`rounded-lg py-2.5 text-sm font-bold transition ${
+            isRegister
+              ? 'bg-white text-blue-700 shadow-sm'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          Create account
+        </button>
+      </div>
+
+      <form onSubmit={submit} className="mt-6" noValidate>
+        <h2 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
           {isRegister ? 'Create your account' : 'Welcome back!'}
         </h2>
-        <p className="mt-1.5 text-sm text-slate-600">
-          {isRegister ? 'It takes a minute and lets you track your reports.' : 'Sign in to continue'}
+        <p className="mt-1 text-sm text-slate-600">
+          {isRegister
+            ? 'Join as a citizen or department official.'
+            : 'Sign in to go to your dashboard.'}
         </p>
 
-        {notice && (
-          <p role="status" className="mt-5 rounded-lg bg-green-50 px-3 py-2.5 text-sm font-medium text-green-800">
+        {notice && !isRegister && (
+          <p role="status" className="mt-4 rounded-lg bg-green-50 px-3 py-2.5 text-sm font-medium text-green-800">
             {notice}
           </p>
         )}
 
-        <div className="mt-7 space-y-4">
+        {isRegister && (
+          <div className="mt-5">
+            <span className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">
+              Account type
+            </span>
+            <div
+              role="radiogroup"
+              aria-label="Account type"
+              className="grid grid-cols-2 gap-2"
+            >
+              {[
+                { id: 'citizen', title: 'Citizen', sub: 'Report & track issues' },
+                { id: 'official', title: 'Official', sub: 'Manage dept. queue' },
+              ].map((opt) => {
+                const active = form.role === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => selectRole(opt.id)}
+                    className={`rounded-lg border px-3 py-2.5 text-left transition ${
+                      active
+                        ? 'border-blue-600 bg-blue-50/70 ring-1 ring-blue-600'
+                        : 'border-slate-200 bg-white hover:border-slate-300'
+                    }`}
+                  >
+                    <p className={`text-sm font-bold ${active ? 'text-blue-700' : 'text-slate-800'}`}>
+                      {opt.title}
+                    </p>
+                    <p className="text-xs text-slate-500">{opt.sub}</p>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        <div className="mt-5 space-y-3.5">
           {isRegister && (
             <div className="relative">
               <label htmlFor="name" className="sr-only">Full name</label>
               <UserIcon className={leadIconClass} />
-              <input id="name" className={inputClass} placeholder="Full name" value={form.name} onChange={set('name')} autoComplete="name" required />
+              <input
+                id="name"
+                className={inputClass}
+                placeholder="Full name"
+                value={form.name}
+                onChange={set('name')}
+                autoComplete="name"
+                required
+              />
+            </div>
+          )}
+
+          {isRegister && form.role === 'official' && (
+            <div>
+              <div className="relative">
+                <label htmlFor="department" className="sr-only">Department</label>
+                <BuildingIcon className={leadIconClass} />
+                <select
+                  id="department"
+                  value={form.department}
+                  onChange={set('department')}
+                  required
+                  className={inputClass}
+                >
+                  <option value="">
+                    {departments.length ? 'Select your department' : 'Loading departments…'}
+                  </option>
+                  {departments.map((d) => (
+                    <option key={d._id} value={d._id}>
+                      {d.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {metaError && (
+                <p className="mt-1 text-xs text-red-600">{metaError}</p>
+              )}
             </div>
           )}
 
           <div className="relative">
             <label htmlFor="email" className="sr-only">Email address</label>
             <MailIcon className={leadIconClass} />
-            <input id="email" type="email" className={inputClass} placeholder="Email address" value={form.email} onChange={set('email')} autoComplete="email" required />
+            <input
+              id="email"
+              type="email"
+              className={inputClass}
+              placeholder="Email address"
+              value={form.email}
+              onChange={set('email')}
+              autoComplete="email"
+              required
+            />
           </div>
 
           <div className="relative">
@@ -118,7 +283,7 @@ export default function AuthPage({ mode }) {
               {showPassword ? <EyeOffIcon /> : <EyeIcon />}
             </button>
           </div>
-          {isRegister && <p className="-mt-2 text-xs text-slate-500">Use at least 8 characters.</p>}
+          {isRegister && <p className="-mt-1 text-xs text-slate-500">Use at least 8 characters.</p>}
         </div>
 
         {!isRegister && (
@@ -145,22 +310,15 @@ export default function AuthPage({ mode }) {
         )}
 
         <button disabled={busy} className={primaryButtonClass}>
-          {busy ? 'Please wait…' : isRegister ? 'Create account' : 'Login'}
+          {busy
+            ? 'Please wait…'
+            : isRegister
+            ? form.role === 'official'
+              ? 'Create official account'
+              : 'Create citizen account'
+            : 'Login'}
           {!busy && <ArrowIcon className="h-4 w-4" />}
         </button>
-
-        <div className="my-5 flex items-center gap-3 text-xs text-slate-400">
-          <span className="h-px flex-1 bg-slate-200" />
-          or
-          <span className="h-px flex-1 bg-slate-200" />
-        </div>
-
-        <Link
-          to={isRegister ? '/login' : '/register'}
-          className="block rounded-lg border border-blue-600 py-3 text-center text-sm font-bold text-blue-700 transition hover:bg-blue-50"
-        >
-          {isRegister ? 'I already have an account' : 'Create an account'}
-        </Link>
       </form>
     </AuthShell>
   );

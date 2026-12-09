@@ -10,9 +10,18 @@ import { errorHandler, notFound } from './middleware/errorHandler.js';
 
 export function createApp() {
   const app = express();
+  const allowedOrigins = config.clientOrigin
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
 
+  app.set('trust proxy', 1);
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
-  app.use(cors({ origin: config.clientOrigin }));
+  app.use(
+    cors({
+      origin: allowedOrigins.length <= 1 ? allowedOrigins[0] || true : allowedOrigins,
+    })
+  );
   app.use(express.json({ limit: '100kb' }));
   if (config.env !== 'test') app.use(morgan('dev'));
 

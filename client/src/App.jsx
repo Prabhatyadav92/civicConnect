@@ -25,12 +25,17 @@ function GuestOnly({ children }) {
   return user ? <Navigate to={homeFor(user)} replace /> : children;
 }
 
+function HomeRedirect() {
+  const { user, loading } = useAuth();
+  if (loading) return <p className="p-8 text-steel">Loading…</p>;
+  return <Navigate to={user ? homeFor(user) : '/login'} replace />;
+}
+
 export default function App() {
-  const { user } = useAuth();
   return (
     <Routes>
-      <Route path="/login" element={<GuestOnly><AuthPage key="login" mode="login" /></GuestOnly>} />
-      <Route path="/register" element={<GuestOnly><AuthPage key="register" mode="register" /></GuestOnly>} />
+      <Route path="/login" element={<GuestOnly><AuthPage mode="login" /></GuestOnly>} />
+      <Route path="/register" element={<GuestOnly><AuthPage mode="register" /></GuestOnly>} />
       <Route path="/forgot-password" element={<GuestOnly><ForgotPassword /></GuestOnly>} />
       <Route path="/reset-password" element={<GuestOnly><ResetPassword /></GuestOnly>} />
       <Route element={<Protected><Layout /></Protected>}>
@@ -39,7 +44,7 @@ export default function App() {
         <Route path="/reports/:id" element={<ReportDetail />} />
         <Route path="/dashboard" element={<Protected roles={['official', 'admin']}><Dashboard /></Protected>} />
       </Route>
-      <Route path="*" element={<Navigate to={user ? homeFor(user) : '/login'} replace />} />
+      <Route path="*" element={<HomeRedirect />} />
     </Routes>
   );
 }

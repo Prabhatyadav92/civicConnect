@@ -2,20 +2,46 @@ import { useEffect, useState } from 'react';
 import { api } from './api.js';
 
 let cache = null;
+let inflight = null;
+
+function fetchMeta() {
+  if (cache) return Promise.resolve(cache);
+  if (!inflight) {
+    inflight = api
+      .meta()
+      .then((m) => {
+        cache = m;
+        return m;
+      })
+      .finally(() => {
+        inflight = null;
+      });
+  }
+  return inflight;
+}
 
 export function useMeta() {
   const [meta, setMeta] = useState(cache);
+  const [metaError, setMetaError] = useState('');
+
   useEffect(() => {
     if (cache) return;
-    api.meta().then((m) => {
-      cache = m;
-      setMeta(m);
-    });
+    let active = true;
+    fetchMeta()
+      .then((m) => {
+        if (active) setMeta(m);
+      })
+      .catch((e) => {
+        if (active) setMetaError(e.message);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const categoryLabel = (id) => meta?.categories.find((c) => c.id === id)?.label ?? id;
   const statusLabel = (id) => meta?.statuses.find((s) => s.id === id)?.label ?? id;
-  return { meta, categoryLabel, statusLabel };
+  return { meta, metaError, categoryLabel, statusLabel };
 }
 
 export const STATUS_STYLE = {
