@@ -1,109 +1,230 @@
-# CivicConnect: until nov.
+# 🏙️ CivicConnect
+### AI-Powered Civic Issue Reporting & Resolution Platform
 
-This is the build for Phases 1 and 2 of the 120-day plan: a citizen can report an
-issue with photos, video and a map location, and a department official can see it,
-review it and move it through to resolution. Issue categories are chosen by the
-citizen for now. AI classification starts in Phase 3 .
+> Connecting citizens with local authorities through transparent, technology-driven civic issue management.
 
-## What works
+CivicConnect is a full-stack web application that enables citizens to report local infrastructure problems and helps municipal authorities manage, track, and resolve complaints efficiently.
 
-Citizens
-- Create an account, sign in, sign out
-- Report an issue with 1 to 4 photos or videos, a category, a title, details and a location
-  (GPS button, tap the map, or drag the pin)
-- See all of their reports and follow each one on a status line:
-  Submitted, Assigned, In progress, Resolved (or Rejected, with the reason)
+From potholes and damaged roads to garbage accumulation, drainage problems, water supply issues, and broken streetlights, CivicConnect provides a centralized platform for reporting and managing civic issues.
 
-Officials and admins
-- Department queue with filters by status and category, and summary figures
-- Open a report to review the evidence and location, then move it to its next status with a note
-- Officials only see reports routed to their own department. Admins see everything.
+## 🚀 Key Features
 
-Platform
-- Each category is routed to a department when the report is created
-- Status changes follow fixed rules (for example, a report cannot jump from Submitted to Resolved)
-- Every status change is kept in the report's history
+### 👤 Citizen Portal
+- Secure user registration and authentication.
+- Report civic issues with descriptions and supporting media.
+- Upload up to four photos or videos per report.
+- Capture GPS location or manually select a location on the map.
+- Track submitted complaints through a visual status timeline.
+- View report history and resolution updates.
 
-## Run it locally
+### 🏢 Department & Admin Dashboard
+- Centralized complaint management dashboard.
+- Department-specific complaint queues.
+- Filter reports by category and status.
+- Review uploaded evidence and reported locations.
+- Update complaint status with administrative notes.
+- Admin access to reports across all departments.
+- Role-based access control.
 
-You need Node 18.18 or newer and MongoDB. `docker compose up -d` starts MongoDB for you.
+### 📍 Location-Based Reporting
+- OpenStreetMap integration.
+- Interactive map using Leaflet.
+- Browser-based geolocation.
+- Manual location selection and map pin adjustment.
+- Automatic department routing based on issue category.
+
+### 🔐 Security & Workflow
+- JWT-based authentication.
+- Password hashing.
+- Role-based authorization.
+- Protected API routes.
+- File type and upload size validation.
+- Controlled complaint status transitions.
+- Complete complaint status history.
+
+## 🛠️ Technology Stack
+
+| Layer | Technologies |
+|---|---|
+| Frontend | React.js, JavaScript, Vite |
+| Styling | CSS |
+| Routing | React Router |
+| Backend | Node.js, Express.js |
+| Database | MongoDB, Mongoose |
+| Authentication | JWT, bcryptjs |
+| File Upload | Multer |
+| Maps | OpenStreetMap, Leaflet, React Leaflet |
+| Validation | Zod |
+| Security | Helmet, Express Rate Limit |
+| Development | Git, GitHub, Docker Compose |
+
+## 🏗️ System Architecture
+
+```text
+                 CivicConnect
+                      |
+          +-----------+-----------+
+          |                       |
+     React Frontend          Express API
+          |                       |
+     React Router          Authentication
+          |                Authorization
+     Citizen Portal              |
+     Admin Dashboard        Business Logic
+     Official Dashboard          |
+          |                 MongoDB
+          |                     |
+     Leaflet Maps          Mongoose Models
+          |
+     OpenStreetMap
+```
+
+## 📂 Project Structure
+
+```text
+civicConnect/
+│
+├── client/
+│   ├── src/
+│   │   ├── components/
+│   │   ├── pages/
+│   │   ├── lib/
+│   │   └── ...
+│   ├── package.json
+│   └── vite.config.js
+│
+├── server/
+│   ├── src/
+│   │   ├── models/
+│   │   ├── routes/
+│   │   ├── middleware/
+│   │   ├── lib/
+│   │   ├── seed.js
+│   │   └── index.js
+│   └── package.json
+│
+├── docker-compose.yml
+└── README.md
+```
+
+## ⚙️ Getting Started
+
+### Prerequisites
+
+- Node.js 18.18 or newer
+- npm
+- MongoDB or Docker Desktop
+- Git
+
+### 1. Clone the Repository
 
 ```bash
-# 1. Database (skip if you already run MongoDB)
-docker compose up -d
+git clone https://github.com/Prabhatyadav92/civicConnect.git
 
-# 2. API
+cd civicConnect
+```
+
+### 2. Start MongoDB
+
+Using Docker Compose:
+
+```bash
+docker compose up -d
+```
+
+Alternatively, start your locally installed MongoDB instance.
+
+### 3. Setup Backend
+
+```bash
 cd server
 
 npm install
-npm run seed                # creates departments and demo accounts
-npm run dev                
 
-# 3. Web app (new terminal)
+npm run seed
+
+npm run dev
+```
+
+Configure your environment variables according to the server configuration before starting the backend.
+
+### 4. Setup Frontend
+
+Open another terminal:
+
+```bash
 cd client
+
 npm install
-npm run dev                 
+
+npm run dev
 ```
 
-Demo accounts created by `npm run seed` (password `ChangeMe123!`, change it with `SEED_PASSWORD`):
+Open the Vite development URL displayed in your terminal.
 
-| Role | Email |
+## 🔌 API Overview
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/meta` | Fetch categories and departments |
+| POST | `/api/auth/register` | Register a citizen |
+| POST | `/api/auth/login` | Authenticate user |
+| GET | `/api/auth/me` | Get authenticated user |
+| POST | `/api/reports` | Submit a civic complaint |
+| GET | `/api/reports/mine` | Get citizen reports |
+| GET | `/api/reports` | Get department complaint queue |
+| GET | `/api/reports/stats` | Get dashboard statistics |
+| GET | `/api/reports/:id` | Get complaint details |
+| PATCH | `/api/reports/:id/status` | Update complaint status |
+
+## 🧠 Development Roadmap
+
+CivicConnect is being developed in multiple phases.
+
+| Phase | Planned Development |
 |---|---|
-| Citizen | citizen@civicconnect.local |
-| Admin | admin@civicconnect.local |
-| Roads and Works officer | roads@civicconnect.local |
-| Sanitation officer | sanitation@civicconnect.local |
-| Water Supply officer | water@civicconnect.local |
-| Electricity and Lighting officer | lighting@civicconnect.local |
-| General Administration officer | general@civicconnect.local |
+| Phase 1 | Core authentication and citizen reporting |
+| Phase 2 | Department dashboards and complaint lifecycle |
+| Phase 3 | AI-based image classification and severity detection |
+| Phase 4 | Duplicate complaint detection, priority ranking, notifications and analytics |
+| Phase 5 | Testing, security improvements and production deployment |
 
-Try it: sign in as the citizen, report a pothole, then sign in as `roads@civicconnect.local`
-and move it along.
+### Upcoming AI/ML Capabilities
 
-Run the tests with `cd server && npm test`.
+- AI-powered civic issue classification.
+- Automatic severity assessment.
+- Duplicate complaint detection.
+- Intelligent complaint prioritization.
+- Automated department recommendations.
+- Analytics for identifying frequently reported civic issues.
 
-## API
+*These AI capabilities are part of the development roadmap and should not be considered completed features until integrated.*
 
-| Method | Path | Who | Purpose |
-|---|---|---|---|
-| GET | /api/meta | anyone | Categories, statuses, allowed status moves, departments |
-| POST | /api/auth/register | anyone | Create a citizen account |
-| POST | /api/auth/login | anyone | Sign in |
-| GET | /api/auth/me | signed in | Current user |
-| POST | /api/reports | citizen | Create a report (multipart, field `media` up to 4 files) |
-| GET | /api/reports/mine | signed in | Your reports |
-| GET | /api/reports | official, admin | Queue (`status`, `category`, `page`, `limit`) |
-| GET | /api/reports/stats | official, admin | Dashboard figures |
-| GET | /api/reports/:id | owner, department, admin | One report |
-| PATCH | /api/reports/:id/status | official, admin | Move to the next status |
+## 🧪 Testing
 
-## Project layout
+Run backend tests:
 
-```
-server/src
-  models/        User, Report (2dsphere location index), Department
-  routes/        auth, reports, meta
-  middleware/    auth + roles, upload (type and size checks), error handler
-  lib/constants  categories, statuses, allowed transitions, routing table
-  seed.js        departments and demo accounts
-client/src
-  pages/         AuthPage, NewReport, MyReports, ReportDetail, Dashboard
-  components/    Layout, StatusTrack, StatusBadge, LocationMap
-  lib/           api client, shared metadata helpers
+```bash
+cd server
+
+npm test
 ```
 
-## Decisions to know about
+## 🎯 Project Objective
 
-- Uploads are stored on local disk (`server/uploads`) behind one small module, so the
-  plan's move to Cloudinary only touches `middleware/upload.js` and the media URLs.
-- Only JPG, PNG, WebP, MP4 and WebM are accepted, 20 MB each. File extensions come from
-  the verified type, not the uploaded filename.
-- Public sign-up supports both **Citizen** and **Department Official** accounts (officials pick their department on sign-up and land directly on their department queue). Admins are created via the seed script.
-- Maps use OpenStreetMap tiles. Set `VITE_DEFAULT_CENTER` to your city (`lat,lng`) so the
-  map opens in the right place before a location is chosen.
+The primary objective of CivicConnect is to improve communication between citizens and municipal authorities by creating a transparent and accountable complaint management ecosystem.
 
-## Not built yet (later phases)
+By combining full-stack development, geospatial technology, and planned AI integration, the platform aims to make civic issue reporting more accessible and resolution workflows more efficient.
 
-- Phase 3: AI image classification, severity scoring, FastAPI service
-- Phase 4: duplicate detection, priority ranking, notifications, analytics, public view
-- Phase 5: broader automated tests, security review, production deployment
+## 👨‍💻 Developer
+
+**Prabhat Yadav**
+
+- GitHub: [@Prabhatyadav92](https://github.com/Prabhatyadav92)
+- LinkedIn: [Prabhat Yadav](https://www.linkedin.com/in/flashprabhat/)
+
+---
+
+⭐ If you find this project interesting, consider giving it a star!
+
+**Built with ❤️ to make communities better.**
